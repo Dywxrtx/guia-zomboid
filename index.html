@@ -1,0 +1,55 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guía Zomboid B42</title><meta name="theme-color" content="#1b1916">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--ash:#1b1916;--soot:#26231f;--line:#3d372f;--bone:#ddd5c4;--dust:#a39a88;--blood:#b23a30;--tape:#d2a63a}
+*{box-sizing:border-box}html{scroll-padding-top:5rem}
+body{margin:0;background:var(--ash);color:var(--bone);font:16px/1.55 system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{background:var(--soot);border-bottom:1px solid var(--line);padding:0 1rem 1rem}
+.tape{height:10px;margin:0 -1rem 1rem;background:repeating-linear-gradient(135deg,var(--tape) 0 14px,#16140f 14px 28px)}
+h1{font:700 1.7rem/1.1 Rockwell,"Roboto Slab",Georgia,serif;margin:0}
+header p{margin:.25rem 0 .9rem;color:var(--dust)}
+#q{width:100%;padding:.7rem .8rem;background:var(--ash);color:var(--bone);border:1px solid var(--line);border-radius:4px;font:inherit}
+nav{display:flex;gap:.5rem;margin-top:.8rem}
+nav a{padding:.45rem 1rem;border:1px solid var(--line);border-radius:4px;color:var(--bone);text-decoration:none}
+nav a[aria-current]{background:var(--blood);border-color:var(--blood)}
+main{max-width:46rem;margin:0 auto;padding:1.2rem 1rem 3rem}
+h2{font:700 1.35rem/1.2 Rockwell,"Roboto Slab",Georgia,serif;margin:1.6rem 0 .2rem}
+.sub,.note,.blurb{color:var(--dust);margin:.2rem 0 .8rem}
+a{color:var(--tape)}:focus-visible{outline:2px solid var(--tape);outline-offset:2px}
+.steps,.topics,.results{list-style:none;padding:0;margin:0}
+.steps li{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.7rem 0;border-top:1px solid var(--line)}
+.steps label{display:flex;gap:.7rem;align-items:center;cursor:pointer}
+.steps input{width:1.3rem;height:1.3rem;accent-color:var(--blood)}
+.steps input:checked+span{color:var(--dust);text-decoration:line-through}
+.grid{display:grid;gap:.7rem}
+.card{display:block;padding:.9rem 1rem;background:var(--soot);border:1px solid var(--line);border-left:4px solid var(--blood);border-radius:4px;color:var(--bone);text-decoration:none}
+.card b{display:block;font-family:Rockwell,Georgia,serif}.card span{color:var(--dust);font-size:.92rem}
+.topics li,.results li{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.7rem 0;border-top:1px solid var(--line)}
+.pend{font-size:.8rem;color:var(--ash);background:var(--tape);padding:.1rem .5rem;border-radius:3px;white-space:nowrap}
+.back{display:inline-block;margin-bottom:.5rem}
+</style></head><body>
+<header><div class="tape"></div><h1>Guía de supervivencia</h1><p>Project Zomboid, Build 42 estable</p>
+<input id="q" type="search" placeholder="Buscar un tema" aria-label="Buscar un tema" autocomplete="off">
+<nav><a href="#/ruta" id="n1">Ruta</a><a href="#/wiki" id="n2">Wiki</a></nav></header>
+<main id="app"></main>
+<script src="data.js"></script>
+<script>
+const $=s=>document.querySelector(s),app=$('#app'),K='pz-ruta';
+let done={};try{done=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(done))}catch(e){}};
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const PEND='<span class="pend">Pendiente de verificar</span>';
+const nav=h=>{$('#n1').toggleAttribute('aria-current',h==='ruta');$('#n2').toggleAttribute('aria-current',h==='wiki')};
+function ruta(){nav('ruta');app.innerHTML=RUTA.map(p=>`<section><h2>${p.t}</h2><p class="sub">${p.steps.filter(s=>done[s.id]).length} de ${p.steps.length} hechos</p><ul class="steps">${p.steps.map(s=>`<li><label><input type="checkbox" data-id="${s.id}" ${done[s.id]?'checked':''}><span>${s.t}</span></label><a href="#/s/${s.s}">Ver tema</a></li>`).join('')}</ul></section>`).join('')+'<p class="note">Los pasos son el orden recomendado. El detalle de cada uno se rellena por lotes verificados.</p>'}
+function wiki(){nav('wiki');app.innerHTML='<div class="grid">'+SECCIONES.map(s=>`<a class="card" href="#/s/${s.id}"><b>${s.t}</b><span>${s.b}</span></a>`).join('')+'</div>'}
+function sec(id){nav('wiki');const s=SECCIONES.find(x=>x.id===id);if(!s)return wiki();app.innerHTML=`<a class="back" href="#/wiki">Volver a la wiki</a><h2 style="margin-top:.3rem">${s.t}</h2><p class="blurb">${s.b}</p><ul class="topics">${s.temas.map(t=>`<li><span>${t}</span>${PEND}</li>`).join('')}</ul>`}
+function buscar(v){nav('');const n=norm(v.trim()),r=[];SECCIONES.forEach(s=>s.temas.forEach(t=>{if(norm(t).includes(n)||norm(s.t).includes(n))r.push([s,t])}));
+app.innerHTML=r.length?`<ul class="results">${r.map(([s,t])=>`<li><a href="#/s/${s.id}">${t}</a><span class="sub">${s.t}</span></li>`).join('')}</ul>`:'<p class="note">Sin resultados. Prueba con una palabra más corta.</p>'}
+function go(){const h=location.hash.slice(1)||'/ruta',m=h.match(/^\/s\/([\w-]+)$/);if(m)return sec(m[1]);h==='/wiki'?wiki():ruta()}
+app.addEventListener('change',e=>{const i=e.target.dataset.id;if(!i)return;done[i]=e.target.checked;save();const sec=e.target.closest('section'),c=sec.querySelectorAll('input'),d=[...c].filter(x=>x.checked).length;sec.querySelector('.sub').textContent=d+' de '+c.length+' hechos'});
+$('#q').addEventListener('input',e=>e.target.value.trim()?buscar(e.target.value):go());
+addEventListener('hashchange',()=>{$('#q').value='';go()});go();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
